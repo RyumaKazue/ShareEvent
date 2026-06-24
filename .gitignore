@@ -1,0 +1,11 @@
+.DS_Store
+*.log
+node_modules/
+
+# clasp のローカル認証情報・OAuthクライアント秘密（コミットしない）
+.clasprc.json
+creds.json
+
+# 注: .steering/ は作業計画の記録だが、本プロジェクトでは進捗共有のため追跡対象とする。
+# 一時ファイルとして除外したい場合はこのコメントを解除する。
+# .steering/

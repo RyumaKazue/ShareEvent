@@ -1,0 +1,70 @@
+<script>
+  /**
+   * クライアント JS（U2: 認証・カテゴリの疎通確認）。
+   *
+   * 起動時に apiGetCurrentUser / apiListCategories を呼び、
+   * api→service→repository→スプレッドシート の往復が実機で動くことを確認する。
+   * 各ビューの本格的な描画は U3 以降で実装する。
+   */
+  (function () {
+    var boot = document.getElementById('boot');
+    var view = (boot && boot.dataset.view) || 'list';
+    var app = document.getElementById('app');
+
+    app.innerHTML = '<p class="muted">読み込み中…</p>';
+
+    var state = { user: null, categoryCount: null, error: null };
+
+    function render() {
+      if (state.error) {
+        app.innerHTML = '<p style="color:var(--badge-canceled-fg)">' + escapeText(state.error) + '</p>';
+        return;
+      }
+      if (!state.user) {
+        app.innerHTML = '<p class="muted">読み込み中…</p>';
+        return;
+      }
+      var adminBadge = state.user.isAdmin
+        ? '<span class="badge badge--open">管理者</span>'
+        : '<span class="badge badge--closed">一般</span>';
+      app.innerHTML =
+        '<p>ログイン中: <strong>' + escapeText(state.user.name) + '</strong> ' + adminBadge + '</p>' +
+        '<p class="muted">' + escapeText(state.user.email) + '</p>' +
+        '<p class="muted">現在のビュー: <strong>' + escapeText(view) + '</strong></p>' +
+        '<p class="muted">有効カテゴリ: ' +
+          (state.categoryCount == null ? '取得中…' : escapeText(state.categoryCount) + ' 件') + '</p>' +
+        '<p class="muted">基盤＋認証（U2）が動作しています。機能画面は U3 以降で実装されます。</p>';
+    }
+
+    google.script.run
+      .withSuccessHandler(function (user) {
+        if (user && user.ok === false) { state.error = user.error; render(); return; }
+        state.user = user;
+        render();
+      })
+      .withFailureHandler(function (err) {
+        state.error = 'ユーザー情報の取得に失敗しました: ' + (err && err.message ? err.message : err);
+        render();
+      })
+      .apiGetCurrentUser();
+
+    google.script.run
+      .withSuccessHandler(function (cats) {
+        state.categoryCount = (cats && cats.length != null) ? cats.length : 0;
+        render();
+      })
+      .withFailureHandler(function () {
+        state.categoryCount = 0;
+        render();
+      })
+      .apiListCategories();
+  })();
+
+  /** テキストを安全に埋め込むための最小エスケープ（クライアント側） */
+  function escapeText(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+</script>
